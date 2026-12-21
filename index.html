@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plugin Safety Check</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#182521;background:#f3f6f3}*{box-sizing:border-box}body{margin:0}.shell{max-width:1080px;margin:auto;padding:32px 22px 90px}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d7e1d9;padding-bottom:24px}.brand{font-weight:800;letter-spacing:-.04em;font-size:22px}.brand span{color:#23865b}.tag{font-size:12px;color:#527265;border:1px solid #b9d2c2;padding:7px 10px;border-radius:30px}.hero{padding:68px 0 42px;max-width:780px}.eyebrow{font-size:12px;font-weight:800;letter-spacing:.16em;color:#218258;text-transform:uppercase}.hero h1{font-size:clamp(42px,7vw,76px);line-height:1.02;letter-spacing:-.07em;margin:17px 0}.hero p{font-size:19px;line-height:1.55;color:#52645a;max-width:670px}.scanbox,.panel{background:#fff;border:1px solid #dbe4dc;border-radius:18px;box-shadow:0 12px 35px rgba(33,65,43,.04)}.scanbox{padding:24px;display:flex;gap:12px}.scanbox input{flex:1;min-width:0;border:1px solid #cddbd0;border-radius:10px;padding:15px;font:inherit;outline-color:#27885d}.scanbox button{background:#1e7b51;color:white;border:0;border-radius:10px;padding:0 23px;font:inherit;font-weight:700;cursor:pointer}.scanbox button:disabled{opacity:.55;cursor:wait}.hint{font-size:13px;color:#6e7e72;margin:12px 3px 40px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.mini{padding:23px}.mini strong{font-size:15px}.mini p{line-height:1.5;color:#617067;font-size:14px}.results{display:none;margin-top:35px}.results.show{display:block}.section{margin-top:26px}.section h2{font-size:21px;letter-spacing:-.035em}.panel{padding:22px}.summary{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}.summary h2{margin:0 0 7px}.muted{color:#637569;font-size:13px;line-height:1.6}.badge{background:#fbeecb;color:#8b560b;padding:7px 10px;border-radius:7px;font-size:12px;font-weight:700;white-space:nowrap}.badge.ok{background:#dff2e5;color:#206d48}.caps{display:flex;flex-wrap:wrap;gap:8px}.cap{background:#edf4ee;border:1px solid #d5e5d9;border-radius:8px;padding:9px 12px;font-size:13px}.finding{padding:16px 0;border-top:1px solid #e7ece8}.finding:first-child{border-top:0}.finding b{font-size:14px}.finding a{display:block;font-size:12px;color:#1a7651;margin-top:5px;word-break:break-all}.finding code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f4;padding:9px;border-radius:7px;margin-top:8px;font-size:12px;color:#3d4e43}.error{color:#a33d2b;margin:0 0 16px}.hidden{display:none}footer{margin-top:65px;border-top:1px solid #d7e1d9;padding-top:20px;color:#6d7b70;font-size:13px}@media(max-width:700px){.grid{grid-template-columns:1fr}.scanbox{flex-direction:column}.scanbox button{padding:14px}.summary{flex-direction:column}.hero{padding-top:40px}}
+</style></head><body><div class="shell"><header class="top"><div class="brand">plugin<span>check</span></div><div class="tag">PUBLIC REPOSITORY PREVIEW</div></header>
+<main><section class="hero"><div class="eyebrow">Inspect before you install</div><h1>Know what an AI plugin might touch.</h1><p>Paste a public GitHub repository. Get a source based view of possible capabilities, publisher clues, and exact lines to review.</p></section>
+<form class="scanbox" id="form"><input id="url" type="url" required placeholder="https://github.com/owner/repo" aria-label="GitHub repository URL"><button id="submit">Scan repository</button></form><p class="hint">Read only scan · No code execution · Results are clues, not a safety certification</p><p id="error" class="error hidden" role="alert"></p>
+<div class="grid"><div class="panel mini"><strong>01 / Publisher clues</strong><p>See the owner account and repository creation dates. These do not verify identity.</p></div><div class="panel mini"><strong>02 / Capability evidence</strong><p>Review possible file, credential, network, and command access with source lines.</p></div><div class="panel mini"><strong>03 / Compare changes</strong><p>Compare a new scan with the last report saved in this browser.</p></div></div>
+<section id="results" class="results" aria-live="polite"><div class="panel summary"><div><h2 id="repo"></h2><div id="meta" class="muted"></div></div><span id="coverageBadge" class="badge"></span></div>
+<div class="section"><h2>Capabilities to review</h2><div id="caps" class="caps"></div></div>
+<div class="section"><h2>Line evidence</h2><div class="panel" id="findings"></div></div>
+<div class="section"><h2>Coverage and provenance</h2><div class="panel muted" id="coverage"></div></div>
+<div class="section"><h2>Compare with last scan</h2><div class="panel muted" id="comparison"></div></div></section></main>
+<footer>Static analysis can miss behavior, including dynamically fetched code and dependencies. Review the source and installation path before granting access.</footer></div>
+<script>
+const $=id=>document.getElementById(id);
+const add=(parent,tag,value,cls)=>{const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=value;parent.appendChild(el);return el};
+$('form').addEventListener('submit',async e=>{
+ e.preventDefault();$('error').classList.add('hidden');$('submit').disabled=true;$('submit').textContent='Scanning…';
+ try{
+  const response=await fetch('/api/scan?url='+encodeURIComponent($('url').value));
+  const report=await response.json();
+  if(!response.ok)throw Error(report.error||'Scan failed');
+  render(report);$('results').classList.add('show');$('results').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(err){$('error').textContent=err.message;$('error').classList.remove('hidden')}
+ finally{$('submit').disabled=false;$('submit').textContent='Scan repository'}
+});
+function render(r){
+ $('repo').textContent=r.repository;
+ $('meta').textContent='Commit '+r.commit.slice(0,12)+' · Scanned '+new Date(r.scannedAt).toLocaleString();
+ $('coverageBadge').textContent=r.coverage.complete?'Coverage complete':'Coverage incomplete';
+ $('coverageBadge').className='badge'+(r.coverage.complete?' ok':'');
+ const categories=[...new Set(r.findings.map(f=>f.category))];$('caps').replaceChildren();
+ if(categories.length===0)add($('caps'),'span','No pattern matches in scanned files');
+ else categories.forEach(c=>add($('caps'),'span',c,'cap'));
+ $('findings').replaceChildren();
+ if(!r.findings.length)add($('findings'),'p','No pattern matches in scanned files. This does not establish safety.','muted');
+ r.findings.forEach(f=>{const row=add($('findings'),'div','', 'finding');add(row,'b',f.title);const a=add(row,'a',f.path+':'+f.line);a.href=f.url;a.target='_blank';a.rel='noopener noreferrer';add(row,'code',f.evidence)});
+ if(r.findingOverflow)add($('findings'),'p',r.findingOverflow+' additional findings omitted.','muted');
+ const c=r.coverage,p=r.publisher;
+ $('coverage').replaceChildren();
+ add($('coverage'),'div','Scanned '+c.scannedFiles+' of '+c.candidateFiles+' candidate files ('+c.scannedBytes+' bytes).');
+ add($('coverage'),'div','Publisher: '+p.login+' · account created '+p.accountCreatedAt+' · repository created '+p.repositoryCreatedAt+'. Identity and owner history are unverified.');
+ if(c.treeTruncated)add($('coverage'),'div','GitHub returned a truncated file tree.');
+ c.skipped.forEach(x=>add($('coverage'),'div','Skipped '+x.path+': '+x.reason));
+ const key='plugincheck:'+r.repository, old=JSON.parse(localStorage.getItem(key)||'null');
+ $('comparison').replaceChildren();
+ if(old){const sig=f=>f.category+'|'+f.path+'|'+f.line+'|'+f.evidence;const previous=new Set(old.findings.map(sig)),current=new Set(r.findings.map(sig));add($('comparison'),'div','Compared with '+new Date(old.scannedAt).toLocaleString()+': '+[...current].filter(x=>!previous.has(x)).length+' added, '+[...previous].filter(x=>!current.has(x)).length+' removed findings.');}
+ else add($('comparison'),'div','First scan in this browser. Scan again later to compare.');
+ localStorage.setItem(key,JSON.stringify({scannedAt:r.scannedAt,findings:r.findings}));
+}
+</script></body></html>
