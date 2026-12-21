@@ -52,7 +52,7 @@ module.exports = async (req,res) => {
         const lines = bytes.toString('utf8').split(/\r?\n/);
         for (let i=0;i<lines.length;i++) {
           const line = lines[i];
-          for (const [category,title,rx] of RULES) if (rx.test(line)) findings.push({category,title,path:file.path,line:i+1,evidence:category === 'credentials' ? '[redacted credential-related line]' : redact(line.trim()),url:'https://github.com/'+owner+'/'+repo+'/blob/'+sha+'/'+file.path+'#L'+(i+1)});
+          for (const [category,title,rx] of RULES) if (rx.test(line)) findings.push({category,title,path:file.path,line:i+1,evidence:RULES[0][2].test(line) ? '[redacted credential-related line]' : redact(line.trim()),url:'https://github.com/'+owner+'/'+repo+'/blob/'+sha+'/'+file.path+'#L'+(i+1)});
         }
       } catch { skipped.push({path:file.path,reason:'fetch failed'}); }
     }
