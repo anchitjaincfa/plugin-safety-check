@@ -2,7 +2,7 @@ const UA = 'plugin-safety-check/0.1';
 const MAX_FILES = 12, MAX_FILE = 180000, MAX_TOTAL = 1000000;
 const RULES = [
   ['credentials', 'Credential or secret access', /process\.env|os\.environ|dotenv|credentials|api[_-]?key|private[_-]?key|\.ssh|\.aws|keychain|password/i],
-  ['filesystem', 'Local file access', /readFile|writeFile|fs\.|open\(|Path\(|~/|\/etc\/|\/Users\//i],
+  ['filesystem', 'Local file access', /readFile|writeFile|fs\.|open\(|Path\(|~\/|\/etc\/|\/Users\//i],
   ['network', 'Outbound network access', /fetch\(|axios|requests\.|https?:\/\/|WebSocket|urllib|curl\s/i],
   ['execution', 'Command or code execution', /child_process|exec\(|spawn\(|subprocess|eval\(|Function\(|os\.system/i],
   ['install', 'Install or lifecycle behavior', /postinstall|preinstall|prepare|curl.+\|.+sh|npx\s|pip\s+install|npm\s+install/i],
