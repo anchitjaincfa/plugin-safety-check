@@ -29,15 +29,16 @@ module.exports = async (req,res) => {
     let u;
     try { u = new URL(input); } catch { return res.status(400).json({error:'Enter a GitHub repository URL'}); }
     const m = u.pathname.match(/^\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/);
-    if (u.protocol !== 'https:' || u.hostname !== 'github.com' || u.username || u.password || u.port || u.search || u.hash || !m) return res.status(400).json({error:'Use an exact https://github.com/owner/repo URL'});
+    if (u.protocol !== 'https:' || u.hostname !== 'github.com' || u.username || u.password || u.port || u.search || u.hash || !m || m[1] === '.' || m[1] === '..' || m[2] === '.' || m[2] === '..') return res.status(400).json({error:'Use an exact https://github.com/owner/repo URL'});
     const owner = m[1], repo = m[2], path = '/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo);
     const meta = await gh(path);
     if (meta.private) return res.status(400).json({error:'Only public repositories are supported'});
     const commit = await gh(path + '/commits/' + encodeURIComponent(meta.default_branch));
     const sha = commit.sha;
     const tree = await gh(path + '/git/trees/' + sha + '?recursive=1');
+    const unsupported = (tree.tree || []).filter(x => x.type === 'commit' || x.mode === '120000').map(x=>({path:x.path,reason:x.type === 'commit' ? 'submodule' : 'symlink'}));
     const all = (tree.tree || []).filter(x => x.type === 'blob' && allowed(x.path)).sort((a,b) => rank(a.path)-rank(b.path) || a.path.localeCompare(b.path));
-    const chosen = all.slice(0,MAX_FILES), skipped = all.slice(MAX_FILES).map(x=>({path:x.path,reason:'file limit'}));
+    const chosen = all.slice(0,MAX_FILES), skipped = unsupported.concat(all.slice(MAX_FILES).map(x=>({path:x.path,reason:'file limit'})));
     let total = 0; const findings = [], scanned = [];
     for (const file of chosen) {
       if (file.size > MAX_FILE || total + file.size > MAX_TOTAL) { skipped.push({path:file.path,reason:'size limit'}); continue; }
@@ -46,11 +47,12 @@ module.exports = async (req,res) => {
         if (blob.encoding !== 'base64') { skipped.push({path:file.path,reason:'unsupported encoding'}); continue; }
         const bytes = Buffer.from(blob.content.replace(/\s/g,''),'base64');
         if (bytes.includes(0)) { skipped.push({path:file.path,reason:'binary content'}); continue; }
+        if (bytes.toString('utf8',0,120).startsWith('version https://git-lfs.github.com/spec/v1')) { skipped.push({path:file.path,reason:'Git LFS pointer'}); continue; }
         total += bytes.length; scanned.push(file.path);
         const lines = bytes.toString('utf8').split(/\r?\n/);
         for (let i=0;i<lines.length;i++) {
           const line = lines[i];
-          for (const [category,title,rx] of RULES) if (rx.test(line)) findings.push({category,title,path:file.path,line:i+1,evidence:redact(line.trim()),url:'https://github.com/'+owner+'/'+repo+'/blob/'+sha+'/'+file.path+'#L'+(i+1)});
+          for (const [category,title,rx] of RULES) if (rx.test(line)) findings.push({category,title,path:file.path,line:i+1,evidence:category === 'credentials' ? '[redacted credential-related line]' : redact(line.trim()),url:'https://github.com/'+owner+'/'+repo+'/blob/'+sha+'/'+file.path+'#L'+(i+1)});
         }
       } catch { skipped.push({path:file.path,reason:'fetch failed'}); }
     }
